@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fishbone (Ishikawa) Diagram — Sandvik QA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<style>
+:root{--ink:#111317;--bg:#f4f5f7;--card:#fff;--line:#d1d5db;--line2:#e5e7eb;--tx:#111827;--tx2:#374151;--tx3:#4b5563;--soft:#f9fafb;--danger:#991b1b;--dangerbg:#fef2f2;--btn:#111317;--btntx:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f3f4f6;--bg:#0c0e12;--card:#171a20;--line:#374151;--line2:#2a2f38;--tx:#f3f4f6;--tx2:#d1d5db;--tx3:#9ca3af;--soft:#1c2026;--danger:#fca5a5;--dangerbg:#3b1414;--btn:#f3f4f6;--btntx:#111317}}
+:root[data-theme="dark"]{--ink:#f3f4f6;--bg:#0c0e12;--card:#171a20;--line:#374151;--line2:#2a2f38;--tx:#f3f4f6;--tx2:#d1d5db;--tx3:#9ca3af;--soft:#1c2026;--danger:#fca5a5;--dangerbg:#3b1414;--btn:#f3f4f6;--btntx:#111317}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,Arial,sans-serif;line-height:1.5}
+.top{background:#111317;color:#fff;padding:18px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid #4b5563;border-radius:99px;overflow:hidden}
+.seg button{background:transparent;color:#d1d5db;border:0;min-height:44px;padding:0 16px;font:600 .84rem Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#111317}
+.top h1{margin:0;font:800 1.25rem 'Plus Jakarta Sans',Inter,sans-serif}
+.top p{margin:4px 0 0;color:#d1d5db;font-size:.88rem}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+label{display:block;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);margin-bottom:6px}
+input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;background:var(--card);color:var(--tx)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:99px;padding:6px 14px;min-height:44px;font:600 .84rem Inter,sans-serif;cursor:pointer}
+.tab.on{background:var(--btn);color:var(--btntx);border-color:var(--btn)}
+.tab span{opacity:.7}
+.btn{background:var(--btn);color:var(--btntx);border:1px solid var(--btn);border-radius:8px;min-height:44px;padding:8px 16px;font:600 .9rem Inter,sans-serif;cursor:pointer}
+.btn.o{background:transparent;color:var(--tx);border-color:var(--line)}
+.causes{display:grid;gap:7px;margin-top:12px}
+.cause{display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--line2);border-radius:8px;padding:4px 4px 4px 12px;font-size:.9rem;font-weight:500}
+.cause span{flex:1}
+.cause button{background:none;border:0;color:var(--tx3);font-weight:700;min-width:44px;min-height:44px;border-radius:6px;cursor:pointer}
+.cause button:hover{background:var(--dangerbg);color:var(--danger)}
+.mut{color:var(--tx3);font-size:.86rem}
+.fb{border:1px solid var(--line);border-radius:10px;background:#fff;overflow-x:auto}
+.fb svg{display:block;min-width:660px;width:100%;height:auto}
+</style>
+</head>
+<body>
+<header class="top"><div><h1>Fishbone (Ishikawa) Diagram</h1><p>Sandvik QA · map the possible causes behind a quality problem</p></div>
+<div class="seg" id="theme" role="group" aria-label="Colour theme"><button data-t="auto">Auto</button><button data-t="light">☀ Light</button><button data-t="dark">☾ Dark</button></div></header>
+<main>
+  <section class="card">
+    <label for="prob">Effect / problem statement (fishbone head)</label>
+    <input type="text" id="prob" maxlength="120" placeholder="e.g. CJ411 jaw crusher spring cracked in service">
+    <div class="row" style="margin:16px 0 12px"><b style="font-size:.8rem">Editing category:</b><span class="row" id="tabs"></span></div>
+    <div class="row" style="flex-wrap:nowrap"><input type="text" id="newc" maxlength="80"><button class="btn" id="add">Add cause</button></div>
+    <div class="causes" id="list"></div>
+  </section>
+  <section class="card">
+    <div class="fb" id="wrap"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="png">Export PNG</button>
+      <button class="btn" id="pdf">Export PDF</button>
+      <button class="btn o" id="reset">Clear all causes</button>
+      <span class="mut" id="note">Changes are kept in this browser.</span>
+    </div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const CATS=['People','Machine','Method','Material','Measurement','Environment'];
+const KEY='sandvik-fishbone-v1';
+const SAMPLE={problem:'Jaw crusher spring cracked in service',cur:'People',causes:[
+ {id:'a1',cat:'People',text:'Torque not verified at assembly'},
+ {id:'a2',cat:'Machine',text:'Spring fatigue at fixing point'},
+ {id:'a3',cat:'Method',text:'No inspection step in work instruction'},
+ {id:'a4',cat:'Material',text:'Heat-treatment variation'},
+ {id:'a5',cat:'Measurement',text:'Hardness not recorded per batch'},
+ {id:'a6',cat:'Environment',text:'Abrasive dust at crushing site'}]};
+let S=load();
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.causes))return o;}}catch(e){}return JSON.parse(JSON.stringify(SAMPLE));}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>'c'+Math.random().toString(36).slice(2,9);
+
+function svg(){
+  const causes=S.causes,W=1060,H=600,midY=300,x0=55,headX=868;
+  const topX=[300,520,740],botX=[410,630,850],topC=CATS.slice(0,3),botC=CATS.slice(3);
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" font-family="Arial,sans-serif"><rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  s+='<line x1="'+x0+'" y1="'+midY+'" x2="'+headX+'" y2="'+midY+'" stroke="#17191c" stroke-width="3.5"/><path d="M '+(headX-12)+' '+(midY-9)+' L '+headX+' '+midY+' L '+(headX-12)+' '+(midY+9)+' z" fill="#17191c"/>';
+  function bone(x,up,cat){
+    const dx=50,dy=118,ex=x-dx,ey=midY+(up?-dy:dy);
+    s+='<line x1="'+x+'" y1="'+midY+'" x2="'+ex+'" y2="'+ey+'" stroke="#17191c" stroke-width="2.4"/>';
+    s+='<rect x="'+(ex-58)+'" y="'+(up?ey-30:ey)+'" width="118" height="28" rx="6" fill="#17191c"/><text x="'+ex+'" y="'+(up?ey-11:ey+19)+'" text-anchor="middle" font-size="14.5" font-weight="bold" fill="#fff">'+cat+'</text>';
+    const all=causes.filter(c=>c.cat===cat),cs=all.slice(0,7);
+    cs.forEach((c,i)=>{
+      const t=0.36+i*0.095,px=x-dx*t,py=midY+(up?-dy*t:dy*t),tx=px-96;
+      let txt=String(c.text);if(txt.length>23)txt=txt.slice(0,22)+'…';
+      s+='<line x1="'+px+'" y1="'+py+'" x2="'+tx+'" y2="'+py+'" stroke="#565d64" stroke-width="1.4"/><circle cx="'+px+'" cy="'+py+'" r="2.4" fill="#17191c"/>';
+      s+='<text x="'+(tx-4)+'" y="'+(py+(up?-5:10))+'" text-anchor="end" font-size="11.5" fill="#20262b"><title>'+esc(c.text)+'</title>'+esc(txt)+'</text>';
+    });
+    if(all.length>7){const t=0.36+7*0.095,px=x-dx*t,py=midY+(up?-dy*t:dy*t);s+='<text x="'+(px-100)+'" y="'+(py+(up?-5:10))+'" text-anchor="end" font-size="10.5" fill="#6b7280">+'+(all.length-7)+' more…</text>';}
+  }
+  topX.forEach((x,i)=>bone(x,true,topC[i]));botX.forEach((x,i)=>bone(x,false,botC[i]));
+  s+='<rect x="'+(headX+8)+'" y="'+(midY-52)+'" width="184" height="104" rx="9" fill="#17191c"/><text x="'+(headX+100)+'" y="'+(midY-34)+'" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#fff" letter-spacing="1">PROBLEM</text>';
+  let lines=[],line='';
+  String(S.problem||'Problem').split(/\s+/).forEach(w=>{if((line+' '+w).trim().length>20){lines.push(line.trim());line=w;}else line+=' '+w;});
+  if(line.trim())lines.push(line.trim());
+  lines.slice(0,3).forEach((ln,i)=>{s+='<text x="'+(headX+100)+'" y="'+(midY-14+i*19)+'" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">'+esc(ln)+'</text>';});
+  s+='<text x="'+x0+'" y="'+(H-14)+'" font-size="11" fill="#6b7280">Fishbone (Ishikawa) — Sandvik QA · '+esc(S.problem||'')+'</text></svg>';
+  return s;
+}
+function render(){
+  $('#tabs').innerHTML=CATS.map(c=>'<button class="tab'+(c===S.cur?' on':'')+'" data-c="'+c+'">'+c+' <span>'+S.causes.filter(x=>x.cat===c).length+'</span></button>').join('');
+  $('#newc').placeholder='Add a possible cause under “'+S.cur+'”… (Enter to add)';
+  const l=S.causes.filter(x=>x.cat===S.cur);
+  $('#list').innerHTML=l.length?l.map(x=>'<div class="cause"><span>'+esc(x.text)+'</span><button data-d="'+x.id+'" title="Remove" aria-label="Remove cause">✕</button></div>').join(''):'<div class="mut">No causes under “'+S.cur+'” yet.</div>';
+  $('#wrap').innerHTML=svg();
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-c]');if(b){S.cur=b.dataset.c;save();render();$('#newc').focus();}};
+$('#list').onclick=e=>{const b=e.target.closest('[data-d]');if(b){S.causes=S.causes.filter(x=>x.id!==b.dataset.d);save();render();}};
+function add(){const v=$('#newc').value.trim();if(!v)return;S.causes.push({id:uid(),cat:S.cur,text:v.slice(0,80)});$('#newc').value='';save();render();$('#newc').focus();}
+$('#add').onclick=add;
+$('#newc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add();}};
+$('#prob').value=S.problem||'';
+$('#prob').oninput=e=>{S.problem=e.target.value;save();$('#wrap').innerHTML=svg();};
+$('#reset').onclick=()=>{S.causes=[];save();render();};
+function toCanvas(scale){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{const c=document.createElement('canvas');c.width=1060*scale;c.height=600*scale;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);res(c);};
+    img.onerror=()=>rej(new Error('render'));
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg());
+  });
+}
+async function saveFile(name,data){
+  const dl=(window.claude&&claude.use)?await claude.use('downloads'):null;
+  if(!dl){$('#note').textContent='File downloads are not available in this view.';return;}
+  try{await dl.save({filename:name,data:data});$('#note').textContent=name+' saved.';}
+  catch(e){$('#note').textContent=(e&&e.code==='declined')?'Download cancelled.':'Could not save the file.';}
+}
+$('#png').onclick=async()=>{
+  try{const c=await toCanvas(2);const b=await new Promise(r=>c.toBlob(r,'image/png'));await saveFile('fishbone.png',b);}
+  catch(e){$('#note').textContent='Could not export PNG in this browser.';}
+};
+$('#pdf').onclick=async()=>{
+  try{
+    const J=window.jspdf&&window.jspdf.jsPDF;
+    if(!J){$('#note').textContent='PDF library could not load.';return;}
+    const c=await toCanvas(2),d=new J({orientation:'landscape',unit:'mm',format:'a4'});
+    const W=297,m=10;
+    d.setFont('helvetica','bold');d.setFontSize(16);d.text('Fishbone (Ishikawa) Diagram - Sandvik QA',m,14);
+    d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(90);
+    d.text(d.splitTextToSize('Problem: '+(S.problem||'-'),W-2*m),m,21);
+    const w=W-2*m;d.addImage(c.toDataURL('image/png'),'PNG',m,28,w,w*600/1060);
+    d.setTextColor(0);
+    const used=CATS.filter(k=>S.causes.some(x=>x.cat===k));
+    if(used.length){
+      d.addPage();let y=16;
+      d.setFont('helvetica','bold');d.setFontSize(14);d.text('Identified causes',m,y);y+=9;
+      used.forEach(k=>{
+        if(y>190){d.addPage();y=16;}
+        d.setFont('helvetica','bold');d.setFontSize(11);d.text(k,m,y);y+=6;
+        d.setFont('helvetica','normal');d.setFontSize(10);
+        S.causes.filter(x=>x.cat===k).forEach(x=>{
+          d.splitTextToSize('- '+x.text,W-2*m-6).forEach(l=>{if(y>200){d.addPage();y=16;}d.text(l,m+4,y);y+=5;});
+        });
+        y+=3;
+      });
+    }
+    await saveFile('fishbone.pdf',d.output('arraybuffer'));
+  }catch(e){$('#note').textContent='Could not export PDF.';}
+};
+function setTheme(t){
+  const r=document.documentElement;
+  if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme');
+  document.querySelectorAll('#theme button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));
+  try{localStorage.setItem(KEY+'-theme',t);}catch(e){}
+}
+$('#theme').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setTheme(b.dataset.t);};
+let T0='auto';try{T0=localStorage.getItem(KEY+'-theme')||'auto';}catch(e){}
+setTheme(T0);
+render();
+</script>
+</body>
+</html>
